@@ -68,8 +68,7 @@ footer with the hold point note, "Iron Axis Tendon AR · app by Iron Axis — Sh
 
 ## Ads
 Google Mobile Ads 13.x + UMP 3.x via SPM. UMP consent, then one anchored adaptive banner on the Plan overlay tab only, fixed reserved height
-so nothing moves or is covered; respects safe areas. AdMob IDs in one place (`Config/Base.xcconfig`, Google test IDs until real iOS IDs
-exist for publisher pub-7031239607366443). Info.plist: GADApplicationIdentifier, SKAdNetworkItems (Google list), NSCameraUsageDescription,
+so nothing moves or is covered; respects safe areas. AdMob IDs in one place (`Config/Base.xcconfig`: the real iOS IDs for publisher pub-7031239607366443). Info.plist: GADApplicationIdentifier, SKAdNetworkItems (Google list), NSCameraUsageDescription,
 NSPhotoLibraryAddUsageDescription. Privacy manifest: UserDefaults (CA92.1), file timestamps (C617.1), no tracking. Halal filtering in AdMob.
 
 ## Wording

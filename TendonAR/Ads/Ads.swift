@@ -6,7 +6,8 @@ import UserMessagingPlatform
 /// =============================================================================================
 /// ADMOB IDS (iOS). The IDs live in ONE place: Config/Base.xcconfig (ADMOB_APP_ID, ADMOB_BANNER_UNIT_ID),
 /// passed through Info.plist (GADApplicationIdentifier, TABannerUnitID).
-/// They are Google's official TEST IDs until an iOS app + banner unit exist in AdMob (pub-7031239607366443).
+/// They are the real iOS AdMob IDs (pub-7031239607366443). The googleTest constants below are only used to
+/// report in the Info screen whether test IDs are configured.
 /// Halal content filtering (block gambling, alcohol, dating, sexual/suggestive, interest-based lending, ...) is
 /// set in the AdMob console. Banner on the Plan overlay tab only; no interstitials; never on the AR camera.
 /// =============================================================================================

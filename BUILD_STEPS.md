@@ -28,9 +28,8 @@ Encrypted secrets: `ASC_KEY_P8_B64`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `APPLE_TEAM_
 3. AR needs a real device (no AR in the simulator).
 
 ## AdMob (iOS)
-- `Config/Base.xcconfig` holds the only two IDs: `ADMOB_APP_ID` and `ADMOB_BANNER_UNIT_ID`. They are Google's TEST IDs now.
-- Before release: create the iOS app + an anchored adaptive banner unit in AdMob (pub-7031239607366443), put the real IDs there,
-  and set the halal blocking (gambling, alcohol, dating, sexual/suggestive, interest-based lending, other sensitive categories).
+- `Config/Base.xcconfig` holds the only two IDs: `ADMOB_APP_ID` and `ADMOB_BANNER_UNIT_ID`. They are the real iOS IDs: app `ca-app-pub-7031239607366443~8312796675`, banner `ca-app-pub-7031239607366443/5561016967`.
+- Before release: confirm the halal blocking (gambling, alcohol, dating, sexual/suggestive, interest-based lending, other sensitive categories).
 - Banner only on the Plan overlay tab, in a fixed-height slot; none on Drawings (home) and none on the AR camera. UMP consent first.
 - No ATT prompt (ads are non-personalised for IDFA); add `NSUserTrackingUsageDescription` + ATT only if that changes.
 - App Privacy answers must include the AdMob SDK data (device ID / advertising data / diagnostics, per Google's guidance).
