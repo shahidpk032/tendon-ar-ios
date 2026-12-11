@@ -1,0 +1,14 @@
+// Shared build settings. Account-specific overrides go in the optional Config/Local.xcconfig (never committed).
+
+// Apple Developer Team ID.
+TA_DEVELOPMENT_TEAM = J35LR8WZ6W
+
+// ============================== ADMOB (iOS) — ONE PLACE ==============================
+// Google's official TEST IDs. Replace both with the real iOS AdMob app ID and banner unit ID
+// (publisher pub-7031239607366443) once they are created in the AdMob console, before release.
+// (Single slashes only: "//" starts a comment in .xcconfig files.)
+ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
+ADMOB_BANNER_UNIT_ID = ca-app-pub-3940256099942544/2435281174
+// =====================================================================================
+
+#include? "Local.xcconfig"

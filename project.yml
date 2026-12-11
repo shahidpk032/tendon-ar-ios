@@ -1,0 +1,76 @@
+# XcodeGen spec. Generate the Xcode project on a Mac with:  brew install xcodegen && xcodegen generate
+name: TendonAR
+options:
+  bundleIdPrefix: com.ironaxis
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.6.1"
+    CURRENT_PROJECT_VERSION: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads
+    majorVersion: 13.0.0
+  GoogleUserMessagingPlatform:
+    url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform
+    majorVersion: 3.0.0
+targets:
+  TendonAR:
+    type: application
+    platform: iOS
+    scheme:
+      testTargets:
+        - TendonARTests
+    sources:
+      - path: TendonAR
+        excludes:
+          - "App/Info.plist"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ironaxis.tendonar
+        PRODUCT_NAME: TendonAR
+        INFOPLIST_FILE: TendonAR/App/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: $(TA_DEVELOPMENT_TEAM)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+        OTHER_LDFLAGS: $(inherited) -ObjC
+      configs:
+        # CI (GitHub Actions) signs Release with the App Store distribution certificate and the
+        # "TendonAR AppStore" profile (made through the App Store Connect API).
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "TendonAR AppStore"
+    dependencies:
+      - package: GoogleMobileAds
+        product: GoogleMobileAds
+      - package: GoogleUserMessagingPlatform
+        product: GoogleUserMessagingPlatform
+  TendonARTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: TendonARTests
+        excludes:
+          - "Fixtures/**"
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.ironaxis.tendonar.tests
+        CODE_SIGNING_ALLOWED: NO
+    dependencies:
+      - target: TendonAR

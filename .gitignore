@@ -1,0 +1,24 @@
+# account-specific
+Config/Local.xcconfig
+# generated
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+build/
+.build/
+xcuserdata/
+*.ipa
+*.xcarchive
+.DS_Store
+SourcePackages/
+DD/
+linuxcheck/.build/
+# never commit keys or account files
+*.p8
+*.p12
+*.pem
+*.cer
+*.mobileprovision
+*.csr
+secrets/
+GoogleService-Info.plist

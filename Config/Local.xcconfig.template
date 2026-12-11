@@ -1,0 +1,4 @@
+// Copy to Config/Local.xcconfig (ignored by git) to override values from Base.xcconfig on your Mac.
+// TA_DEVELOPMENT_TEAM = J35LR8WZ6W
+// ADMOB_APP_ID = ca-app-pub-7031239607366443~REPLACE
+// ADMOB_BANNER_UNIT_ID = ca-app-pub-7031239607366443/REPLACE
