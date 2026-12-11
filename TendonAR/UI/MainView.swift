@@ -53,13 +53,13 @@ struct MainView: View {
                 }
                 // AdMob banner on the Plan overlay tab only (never on Drawings/home, never on the AR camera).
                 // The slot has a fixed height so nothing moves or gets covered when an ad loads.
-                if model.overlayOpen {
+                if model.overlayOpen && !ScreenshotMode.on {
                     BannerSlot(width: geo.size.width)
                 }
             }
             .padding(.horizontal, 10)
             .padding(.top, 10)
-            .padding(.bottom, model.overlayOpen ? 0 : 10)
+            .padding(.bottom, (model.overlayOpen && !ScreenshotMode.on) ? 0 : 10)
             .background(Color.taPaper.ignoresSafeArea())
             .overlay(toastView, alignment: .bottom)
             .overlay(busyView)

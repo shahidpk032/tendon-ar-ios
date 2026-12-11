@@ -30,6 +30,7 @@ targets:
     scheme:
       testTargets:
         - TendonARTests
+        - TendonARUITests
     sources:
       - path: TendonAR
         excludes:
@@ -74,3 +75,15 @@ targets:
         CODE_SIGNING_ALLOWED: NO
     dependencies:
       - target: TendonAR
+  TendonARUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: TendonARUITests
+    dependencies:
+      - target: TendonAR
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ironaxis.tendonar.uitests
+        TEST_TARGET_NAME: TendonAR
+        GENERATE_INFOPLIST_FILE: YES

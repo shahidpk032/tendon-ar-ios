@@ -42,6 +42,7 @@ final class AdsManager: ObservableObject {
     func start() {
         if started { return }
         started = true
+        if ScreenshotMode.on { return }
         if AdsConfig.idsArePlaceholders { return }
         let consent = ConsentInformation.shared
         if consent.canRequestAds { initialize() }

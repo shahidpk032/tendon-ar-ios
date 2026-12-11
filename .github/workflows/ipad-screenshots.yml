@@ -1,0 +1,51 @@
+name: iPad screenshots
+# Branch-only (ipad-screenshots). Captures App Store screenshots on an iPad Pro 13-inch simulator. No signing, no upload to Apple.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ipad-screenshots]
+concurrency:
+  group: ipad-shots-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Generate the Xcode project
+        run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen; xcodegen generate
+      - name: Pick and boot an iPad Pro 13-inch simulator
+        run: |
+          xcrun simctl list devices available | grep -E "iPad" || true
+          UDID=$(xcrun simctl list devices available | grep -E "iPad Pro 13-inch" | head -1 | grep -oE '[0-9A-F-]{36}')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+      - name: Capture screenshots (UI test)
+        run: |
+          set -o pipefail
+          xcodebuild -project TendonAR.xcodeproj -scheme TendonAR -destination "id=$UDID" -derivedDataPath DD \
+            -resultBundlePath shots.xcresult -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
+            test -only-testing:TendonARUITests 2>&1 | tee shots.log | grep -E "error:|Test Case|TEST (SUCCEEDED|FAILED)" || true
+          grep -q "TEST SUCCEEDED" shots.log
+      - name: Export attachments
+        if: always()
+        run: |
+          mkdir -p out
+          xcrun xcresulttool export attachments --path shots.xcresult --output-path out || true
+          ls -la out || true
+          for f in out/*.png; do [ -f "$f" ] && echo "$f $(sips -g pixelWidth -g pixelHeight "$f" | tail -2 | tr '\n' ' ')"; done || true
+          xcrun simctl list devices | grep "$UDID" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipad-screenshots
+          path: |
+            out
+            shots.log
+          retention-days: 7
