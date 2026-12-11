@@ -12,16 +12,12 @@ final class ScreenshotTests: XCTestCase {
         sleep(2)
         shot("02_plan_overlay")
 
-        app.buttons["Info"].firstMatch.tap()
-        sleep(1)
-        shot("03_info")
-        let ok = app.alerts.buttons.firstMatch
-        if ok.exists { ok.tap() }
-        sleep(1)
-
         app.buttons["Layers"].firstMatch.tap()
         sleep(1)
-        shot("04_layers_picker")
+        let pick = app.buttons["X : Sample_X_tendons.dxf"].firstMatch
+        if pick.waitForExistence(timeout: 5) { pick.tap() }
+        sleep(2)
+        shot("03_layers_sheet")
     }
 
     private func shot(_ name: String) {

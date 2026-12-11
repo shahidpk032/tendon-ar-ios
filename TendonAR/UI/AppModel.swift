@@ -50,7 +50,7 @@ final class AppModel: ObservableObject {
         level = prefs.string(forKey: "level") ?? ""
         if ScreenshotMode.on {
             ScreenshotMode.load(into: p)
-            projectName = p.projectName; level = p.level; slab = "250"
+            projectName = "Sample slab"; level = "Level 2"; slab = "250"
             DispatchQueue.main.async { [weak self] in self?.changed(fit: true) }
         }
         applyInputs()
