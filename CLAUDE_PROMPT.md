@@ -1,8 +1,8 @@
-# Claude prompt: Tendon AR for iPhone / iPad (1.6.1)
+# Claude prompt: Tendon AR for iPhone / iPad (1.7.0)
 
 Build a native iOS app (SwiftUI + ARKit/SceneKit, iOS 16+, iPhone and iPad) called **Tendon AR**, bundle ID
-`com.ironaxis.tendonar`, version 1.6.1 build 1, Apple team J35LR8WZ6W. It is a faithful port of the Android app of the
-same name (Google Play, version 1.6.1). Use XcodeGen (`project.yml`) and Swift Package Manager. The source in this zip is the
+`com.ironaxis.tendonar`, version 1.7.0 build 1, Apple team J35LR8WZ6W. It is a faithful port of the Android app of the
+same name (Google Play, version 1.7.0). Use XcodeGen (`project.yml`) and Swift Package Manager. The source in this zip is the
 reference implementation; keep its structure (Core / UI / AR / Ads / Report) and do not introduce a new visual style.
 
 ## What the app does
@@ -11,25 +11,25 @@ the tendon ducts. The plan shows X tendons (red), Y tendons (blue) and a GA refe
 points A and B on the plan, opens the AR camera, stands over A and B on the real slab, and the app lays the ducts and keep-out
 bands over the camera image and reads out the clearance under the centre cross.
 
-## Look (locked: copy Android 1.6 exactly)
-- Colours: ink #18292D, paper #F7F8F5 (background), teal #0A5D5C (primary), muted #4B5E60, border #CAD6D4, dark grey #444444.
-- Fonts (bundled): Roboto Condensed Regular/Bold for body text, Roboto Medium for buttons and the 26 pt screen title, Roboto Bold for 18 pt section headings.
-- Buttons: 9 pt rounded rectangle, 1 pt border, white with ink text, or teal with white text when primary/selected; 13 pt; 44 pt tall.
-- Header: "IRON AXIS  /  TENDON AR" (11 pt teal, letter-spaced), title ("Drawings" / "Plan overlay") with an "Info" button,
-  then two tab buttons "Drawings" | "Plan overlay" (selected = teal).
-- App icon and launch logo: the real Tendon AR icon (white square, grey frame, 3 red horizontal + 2 blue vertical bars, black cross).
+## Look (same on Android and iOS)
+- Colours: ink #18292D, page #F1F3F0, cards white, soft grey #E0E5E2 (buttons, switch), hairline #E6EAE7, muted text #4B5E60, teal #0A5D5C for the
+  one main action and for values you can tap. Red, blue and grey are only the X, Y and GA drawings; green, orange and red are only results.
+- One family: Roboto Condensed Regular and Bold (Android: sans-serif-condensed). Sizes 24, 16, 14, and 28 for the AR reading.
+- Spacing 8 and 16. Cards radius 12, controls radius 10, buttons 48 tall, rows at least 56 tall. No outlines, no gradients, no shadows.
+- Text left-aligned, sentence case, one-line titles, short labels. File names wrap, they are never cut. Every button and row has a pressed state.
+- Dates in lists: Today, 07:05 / Yesterday, 23:50 / 3 Mar / 30 Dec 2026. Reports and photos: 27 Dec 2026, 18:30.
+- Icon: slab grey, one X duct (red), one Y duct (blue), the drill point ring in the clear part.
 
 ## Screens
-1. **Drawings tab** (home, NO ads): "Drawing files" with buttons GA plan / X tendons / Y tendons (Files picker) and the loaded file
-   name next to each, a "Recent" button, "Project settings" (Duct width mm 75, Keep-out mm 100, Slab t mm, Project, Level / area;
-   saved in UserDefaults), a RECENT DRAWINGS list (3 newest with Open, plus "All recent drawings (n)"), a white status strip
-   (files, tendon counts, units, A/B, A-B distance, checked points) and the plan view below.
-2. **Plan overlay tab**: the plan view, A/B text, buttons Ref A, Ref B, Layers, Units: auto/mm/m, then Open AR view (primary),
-   PDF report, Clear points, then a fixed-height AdMob anchored adaptive banner slot (the only ad in the app).
-3. **iPad landscape**: controls in a left column (max 420 pt / 42 %), plan on the right. iPhone stays portrait.
-4. **AR screen** (full screen, no ads): light top panel (step text 13 pt, big reading 22 pt bold, detail 12 pt), centre reticle
-   (circle + ticks, colour = status), dark bottom bar: Set A, Set B, Back; after alignment Mark, Photo, Re-align, Done.
-5. **Info**: version/build, bundle, device, iOS, camera permission, ARKit support, ads state, status text and the hold-point note.
+1. **Drawings**: title "Tendon AR" with the job name under it and Info on the right; a two-way switch Drawings / Plan; then grouped cards:
+   Drawings (X tendons, Y tendons, GA plan: tap to add or change), Drilling limits (duct width, keep-out, slab thickness), Job (project, level),
+   DXF reading (units, tendon layers), Recent (3 newest, then All drawings).
+2. **Plan**: the plan in a card, a line saying what to pick next, Point A, Point B, Open AR view (main), PDF report, Clear points, then the banner slot.
+   On iOS the banner is on this screen only.
+3. **Tablet landscape**: controls in a left column (max 420 pt / 42 %), plan on the right.
+4. **AR** (no ads): light top panel (reading 28 bold, details, step), centre reticle, light bottom panel: Set A, Set B, Back; after alignment Mark,
+   Photo, Re-align, Done. Only the current step is the main button.
+5. **Info**: version, device, camera permission, AR support, ads state, drawings and the hold-point note.
 
 ## Plan view
 Pinch to zoom around the fingers, drag to pan, double-tap to fit, single tap picks A or B when in pick mode and snaps to the nearest
@@ -48,12 +48,12 @@ Files picker on the three load buttons; "Open in" / share sheet from WhatsApp, M
 com.autodesk.dxf + public.data as Alternate, LSSupportsOpeningDocumentsInPlace, UIFileSharingEnabled). Every received file is
 checked (name/MIME/content), copied to Application Support/drawings (newest 30 kept) and the user chooses "Use NAME as:" X tendons /
 Y tendons / GA, with a "(suggested)" role from the layer names (Latitude = X, Longitude = Y, Mesh or no tendon layer = GA).
-Several files arriving together show an "Open drawings" confirm (LOAD / CHOOSE ROLES / CHANGE / Cancel).
+Several files arriving together show an "Open drawings" confirm (Load / Choose roles / Change / Cancel).
 
 ## Calculations
 Nearest tendon segment to a point; clearance = centreline distance − duct width / 2; status ON DUCT (< 0), KEEP OUT (< keep-out),
 CLEAR. Nearest profile value of the same direction within 1.5 m; "above soffit" and, with slab thickness, "below top".
-AR alignment: rotation about vertical + translation from A and B (no scale); note "A-B measured … vs drawing … (± mm, %) · level diff";
+AR alignment: rotation about vertical + translation from A and B (no scale); note "A to B measured … mm, drawing … mm (± mm, %), level difference … mm";
 warn when more than 75 mm or 1.5 % off. Opening AR needs tendons, A and B, and A-B ≥ 2 m.
 
 ## AR overlay (on the slab plane, drawn on top)
@@ -62,12 +62,12 @@ Centre ray-cast to detected horizontal planes. Haptic warning when the status ch
 Photo = camera + overlay with a white text box (project, reading, alignment note, date), saved to Photos and Files.
 
 ## PDF report (A4)
-Title "TENDON CLEARANCE CHECK — DRILL / CORE POINTS", project · level, inputs (date, files, duct/keep-out, slab, A, B, alignment, points),
+Title "Tendon clearance check for drill and core points", project, level, inputs (date, files, duct/keep-out, slab, A, B, alignment, points),
 330 pt plan box, legend, point schedule (No, Drawing X, Drawing Y, Clear mm, Status coloured, Nearest, Profile CGS, Time),
-footer with the hold point note, "Iron Axis Tendon AR · app by Iron Axis — Shahid PK" and page number. Saved to Documents/IronAxisTendonAR and shared.
+footer with the hold point note, "Iron Axis Tendon AR, app by Iron Axis, Shahid PK" and page number. Saved to Documents/IronAxisTendonAR and shared.
 
 ## Ads
-Google Mobile Ads 13.x + UMP 3.x via SPM. UMP consent, then one anchored adaptive banner on the Plan overlay tab only, fixed reserved height
+Google Mobile Ads 13.x + UMP 3.x via SPM. UMP consent, then one anchored adaptive banner on the Plan screen only, fixed reserved height
 so nothing moves or is covered; respects safe areas. AdMob IDs in one place (`Config/Base.xcconfig`: the real iOS IDs for publisher pub-7031239607366443). Info.plist: GADApplicationIdentifier, SKAdNetworkItems (Google list), NSCameraUsageDescription,
 NSPhotoLibraryAddUsageDescription. Privacy manifest: UserDefaults (CA92.1), file timestamps (C617.1), no tracking. Halal filtering in AdMob.
 

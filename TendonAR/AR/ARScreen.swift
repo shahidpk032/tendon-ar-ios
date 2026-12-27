@@ -1,8 +1,8 @@
 import SwiftUI
 import ARKit
 
-/// Full-screen camera with the Android AR layout: light top panel (step / reading / detail), centre cross,
-/// dark bottom bar (Set A / Set B / Back, then Mark / Photo / Re-align / Done). No ads on this screen.
+/// Full-screen camera with the Android AR layout: light top panel (reading / detail / step), centre cross,
+/// light bottom bar (Set A / Set B / Back, then Mark / Photo / Re-align / Done). No ads on this screen.
 struct ARScreen: View {
     @StateObject private var ar = ARController()
     @Environment(\.dismiss) private var dismiss
@@ -13,29 +13,33 @@ struct ARScreen: View {
             Reticle(color: Color(ar.reticleColor)).ignoresSafeArea().allowsHitTesting(false)
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(ar.stepText).font(.taRegular(13)).foregroundColor(ar.stepWarn && ar.aligned ? Color(PlanPainter.red) : .taDarkGray)
-                    Text(ar.readText).font(.taBold(22)).foregroundColor(Color(ar.readColor))
-                    Text(ar.subText).font(.taRegular(12)).foregroundColor(.taDarkGray)
+                    Text(ar.readText).font(.taBold(28)).foregroundColor(Color(ar.readColor))
+                    if !ar.subText.isEmpty {
+                        Text(ar.subText).font(.taRegular(Theme.small)).foregroundColor(.taMuted).lineSpacing(2)
+                    }
+                    Text(ar.stepText).font(.taRegular(Theme.small))
+                        .foregroundColor(ar.stepWarn && ar.aligned ? Color(PlanPainter.red) : .taMuted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(8)
+                .padding(Theme.pad)
                 .background(Color.taPaper.opacity(245 / 255).ignoresSafeArea(edges: .top))
                 Spacer()
-                if let t = ar.toast { ToastView(text: t).padding(.bottom, 12) }
-                HStack(spacing: 0) {
+                if let t = ar.toast { ToastView(text: t).padding(.bottom, Theme.pad) }
+                HStack(spacing: Theme.gap) {
                     if ar.aligned {
                         FieldButton(title: "Mark", primary: true) { ar.mark() }
                         FieldButton(title: "Photo") { ar.photo() }
                         FieldButton(title: "Re-align") { ar.realign() }
                         FieldButton(title: "Done") { dismiss() }
                     } else {
-                        FieldButton(title: "Set A", primary: true) { ar.setA() }
-                        FieldButton(title: "Set B", primary: true) { ar.setB() }
+                        // Only the step you are on is the main button.
+                        FieldButton(title: "Set A", primary: !ar.hasA) { ar.setA() }
+                        FieldButton(title: "Set B", primary: ar.hasA) { ar.setB() }
                         FieldButton(title: "Back") { dismiss() }
                     }
                 }
-                .padding(6)
-                .background(Color(red: 27 / 255, green: 41 / 255, blue: 44 / 255).opacity(238 / 255).ignoresSafeArea(edges: .bottom))
+                .padding(Theme.pad)
+                .background(Color.taPaper.opacity(245 / 255).ignoresSafeArea(edges: .bottom))
             }
         }
         .onAppear { ar.prepare() }

@@ -1,8 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The Android MainActivity screen: "Drawings" and "Plan overlay" tabs over one plan view.
-/// Phones (and iPad portrait) stack vertically; iPad landscape puts the controls in a left column.
+/// "Drawings" and "Plan", the same two screens as Android.
+/// Phones (and iPad portrait) show one at a time; iPad landscape keeps the plan on the right.
 struct MainView: View {
     @StateObject private var model = AppModel()
     @Environment(\.horizontalSizeClass) private var hSize
@@ -12,57 +12,33 @@ struct MainView: View {
         GeometryReader { geo in
             let sideBySide = hSize == .regular && geo.size.width > geo.size.height && UIDevice.current.userInterfaceIdiom == .pad
             VStack(spacing: 0) {
-                Text("IRON AXIS  /  TENDON AR")
-                    .font(.taRegular(11)).kerning(1.3).foregroundColor(.taTeal)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack {
-                    Text(model.overlayOpen ? "Plan overlay" : "Drawings")
-                        .font(.taMedium(26)).foregroundColor(.taInk)
-                    Spacer()
-                    FieldButton(title: "Info") { model.diagnostics() }.frame(width: 64)
-                }
-                HStack(spacing: 0) {
-                    FieldButton(title: "Drawings", primary: !model.overlayOpen) { model.overlayOpen = false }
-                    FieldButton(title: "Plan overlay", primary: model.overlayOpen) { model.applyInputs(); model.overlayOpen = true }
-                }
+                titleBar
+                screenSwitch.padding(.top, Theme.pad)
                 if sideBySide {
-                    HStack(spacing: 0) {
+                    HStack(spacing: Theme.pad) {
                         VStack(spacing: 0) {
-                            if !model.overlayOpen {
-                                filesPanel.frame(maxHeight: .infinity)
-                                statusStrip
-                            }
-                            else { Spacer(minLength: 0); toolsPanel }
+                            if model.overlayOpen { Spacer(minLength: 0); toolsPanel } else { filesPanel }
                         }
                         .frame(width: min(420, geo.size.width * 0.42))
-                        PlanView(model: model)
+                        planCard
                     }
                     .frame(maxHeight: .infinity)
                 } else if model.overlayOpen {
-                    PlanView(model: model).frame(maxHeight: .infinity)
+                    planCard.frame(maxHeight: .infinity)
                     toolsPanel
                 } else {
-                    // Android weights: files panel 1.4, plan 1.
-                    GeometryReader { inner in
-                        VStack(spacing: 0) {
-                            filesPanel.frame(height: max(0, (inner.size.height - 80) * 1.4 / 2.4))
-                            statusStrip
-                            PlanView(model: model).frame(maxHeight: .infinity)
-                        }
-                    }
+                    filesPanel.frame(maxHeight: .infinity)
                 }
-                // AdMob banner on the Plan overlay tab only (never on Drawings/home, never on the AR camera).
+                // AdMob banner on the Plan screen only (never on Drawings, never on the AR camera).
                 // The slot has a fixed height so nothing moves or gets covered when an ad loads.
-                if model.overlayOpen {
-                    BannerSlot(width: geo.size.width)
+                if model.overlayOpen && !focused {
+                    BannerSlot(width: geo.size.width - 2 * Theme.pad)
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.top, 10)
-            .padding(.bottom, model.overlayOpen ? 0 : 10)
+            .padding(.horizontal, Theme.pad)
+            .padding(.top, Theme.pad)
             .background(Color.taPaper.ignoresSafeArea())
             .overlay(toastView, alignment: .bottom)
-            .overlay(busyView)
         }
         .onAppear { AdsManager.shared.start() }
         .onOpenURL { model.receive($0) }
@@ -86,135 +62,198 @@ struct MainView: View {
         }
     }
 
-    // MARK: Drawings tab
-
-    private var filesPanel: some View {
-        ScrollView {
+    private var titleBar: some View {
+        HStack(alignment: .center, spacing: Theme.pad) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Drawing files").font(.taHeading(18)).foregroundColor(.taInk).padding(.top, 10).padding(.bottom, 5)
-                importRow(.ga, "GA plan")
-                importRow(.x, "X tendons")
-                importRow(.y, "Y tendons")
-                FieldButton(title: "Recent") { model.showAllRecents() }
-                Text("Project settings").font(.taHeading(18)).foregroundColor(.taInk).padding(.top, 10).padding(.bottom, 5)
-                HStack(alignment: .top, spacing: 0) {
-                    field("Duct width (mm)", $model.duct, numeric: true)
-                    field("Keep-out (mm)", $model.clear, numeric: true)
-                    field("Slab t (mm)", $model.slab, numeric: true)
-                }
-                HStack(alignment: .top, spacing: 0) {
-                    field("Project", $model.projectName, numeric: false)
-                    field("Level / area", $model.level, numeric: false)
-                }
-                .padding(.top, 8)
-                recentBox
+                Text("Tendon AR").font(.taBold(Theme.title)).foregroundColor(.taInk).lineLimit(1)
+                Text(model.jobText).font(.taRegular(Theme.small)).foregroundColor(.taMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            Spacer(minLength: 0)
+            FieldButton(title: "Info") { model.diagnostics() }.frame(width: 72)
         }
     }
 
-    private func importRow(_ role: DxfRole, _ title: String) -> some View {
+    private var screenSwitch: some View {
         HStack(spacing: 0) {
-            FieldButton(title: title) { model.importerRole = role }.frame(width: 105)
-            Text(model.fileLabel(role))
-                .font(.taRegular(13)).foregroundColor(.taMuted)
-                .lineLimit(1).truncationMode(.middle)
-                .padding(.leading, 10)
-            Spacer(minLength: 0)
+            segment("Drawings", selected: !model.overlayOpen) { model.overlayOpen = false }
+            segment("Plan", selected: model.overlayOpen) { focused = false; model.applyInputs(); model.overlayOpen = true }
         }
+        .padding(Theme.gap / 2)
+        .background(RoundedRectangle(cornerRadius: Theme.controlRadius).fill(Color.taSoft))
+    }
+
+    private func segment(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.taBold(Theme.body)).foregroundColor(selected ? .taInk : .taMuted)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(RoundedRectangle(cornerRadius: Theme.controlRadius - 2).fill(selected ? Color.white : Color.clear))
+                .contentShape(Rectangle())
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var planCard: some View {
+        PlanView(model: model)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
+            .padding(.top, Theme.pad)
+    }
+
+    // MARK: Drawings screen
+
+    private var filesPanel: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                FieldGroup(title: "Drawings") {
+                    importRow(.x, "X tendons", PlanPainter.red)
+                    RowLine()
+                    importRow(.y, "Y tendons", PlanPainter.blue)
+                    RowLine()
+                    importRow(.ga, "GA plan", PlanPainter.grey)
+                }
+                if let b = model.busy {
+                    Text(b).font(.taRegular(Theme.small)).foregroundColor(.taMuted)
+                        .padding(.horizontal, Theme.pad).padding(.top, Theme.gap)
+                }
+                FieldGroup(title: "Drilling limits") {
+                    number("Duct width", $model.duct)
+                    RowLine()
+                    number("Keep-out", $model.clear)
+                    RowLine()
+                    number("Slab thickness", $model.slab)
+                }
+                FieldGroup(title: "Job") {
+                    words("Project", $model.projectName)
+                    RowLine()
+                    words("Level", $model.level)
+                }
+                FieldGroup(title: "DXF reading") {
+                    choice("Units", model.unitText) { model.chooseUnits() }
+                    RowLine()
+                    choice("Tendon layers", model.layerText) { model.layers() }
+                }
+                recentBox
+            }
+            .padding(.bottom, Theme.pad)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// The short stroke is the colour of that drawing on the plan and in AR. File names wrap instead of being cut.
+    private func importRow(_ role: DxfRole, _ title: String, _ colour: UIColor) -> some View {
+        Button { model.importerRole = role } label: {
+            HStack(spacing: 12) {
+                Rectangle().fill(Color(colour)).frame(width: 16, height: 4)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(model.fileName(role) ?? title).font(.taRegular(Theme.body)).foregroundColor(.taInk)
+                    Text(model.fileDetail(role, title)).font(.taRegular(Theme.small)).foregroundColor(.taMuted)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Text(model.fileName(role) == nil ? "Add" : "Change").font(.taBold(Theme.body)).foregroundColor(.taTeal)
+            }
+        }
+        .buttonStyle(RowButtonStyle())
         .id("\(role.rawValue)-\(model.revision)")
     }
 
-    private func field(_ label: String, _ text: Binding<String>, numeric: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.taRegular(11)).foregroundColor(.taDarkGray).padding(.leading, 4)
-            TextField("", text: text)
-                .font(.taRegular(14)).foregroundColor(.black)
-                .keyboardType(numeric ? .decimalPad : .default)
-                .textInputAutocapitalization(numeric ? .never : .characters)
-                .disableAutocorrection(true)
+    private func number(_ label: String, _ text: Binding<String>) -> some View {
+        HStack(spacing: Theme.gap) {
+            Text(label).font(.taRegular(Theme.body)).foregroundColor(.taInk)
+            TextField("0", text: text)
+                .font(.taRegular(Theme.body)).foregroundColor(.taInk)
+                .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                 .focused($focused)
-                .padding(.vertical, 6).padding(.horizontal, 4)
-            Rectangle().fill(Color.taDarkGray).frame(height: 1).padding(.horizontal, 4)
+            Text("mm").font(.taRegular(Theme.body)).foregroundColor(.taMuted)
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, Theme.pad).frame(minHeight: 56)
+    }
+
+    private func words(_ label: String, _ text: Binding<String>) -> some View {
+        HStack(spacing: 0) {
+            Text(label).font(.taRegular(Theme.body)).foregroundColor(.taInk).frame(width: 88, alignment: .leading)
+            TextField("Not set", text: text)
+                .font(.taRegular(Theme.body)).foregroundColor(.taInk)
+                .textInputAutocapitalization(.words).disableAutocorrection(true)
+                .focused($focused)
+        }
+        .padding(.horizontal, Theme.pad).frame(minHeight: 56)
+    }
+
+    private func choice(_ label: String, _ value: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(label).font(.taRegular(Theme.body)).foregroundColor(.taInk)
+                Spacer(minLength: Theme.gap)
+                Text(value).font(.taBold(Theme.body)).foregroundColor(.taTeal)
+            }
+        }
+        .buttonStyle(RowButtonStyle())
     }
 
     @ViewBuilder private var recentBox: some View {
         if !model.recents.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("RECENT DRAWINGS").font(.taBold(11)).foregroundColor(.taDarkGray).padding(.top, 10)
+            FieldGroup(title: "Recent") {
                 ForEach(Array(model.recents.prefix(3)), id: \.self) { f in
-                    HStack {
-                        Text(f.lastPathComponent).font(.taRegular(12)).foregroundColor(.black)
-                            .lineLimit(1).truncationMode(.middle)
-                        Spacer(minLength: 4)
-                        FieldButton(title: "Open", fontSize: 11) { model.openRecent(f) }.fixedSize()
+                    if f != model.recents.first { RowLine() }
+                    Button { model.openRecent(f) } label: {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(f.lastPathComponent).font(.taRegular(Theme.body)).foregroundColor(.taInk)
+                            Text(model.when(f)).font(.taRegular(Theme.small)).foregroundColor(.taMuted)
+                        }
+                        .multilineTextAlignment(.leading)
                     }
+                    .buttonStyle(RowButtonStyle())
                 }
                 if model.recents.count > 3 {
-                    FieldButton(title: "All recent drawings (\(model.recents.count))", fontSize: 11) { model.showAllRecents() }
+                    RowLine()
+                    choice("All drawings", "\(model.recents.count)") { model.showAllRecents() }
                 }
             }
         }
     }
 
-    private var statusStrip: some View {
-        Text(model.statusText)
-            .font(.taRegular(12)).foregroundColor(.taInk).lineSpacing(2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 10).padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 9).fill(Color.white))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.taBorder, lineWidth: 1))
-            .padding(.vertical, 6)
-            .id(model.revision)
-    }
-
-    // MARK: Plan overlay tab
+    // MARK: Plan screen
 
     private var toolsPanel: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(model.abText).font(.taRegular(12)).foregroundColor(.taMuted).padding(5).id(model.revision)
-            HStack(spacing: 0) {
-                FieldButton(title: "Ref A") { model.startPick(1) }
-                FieldButton(title: "Ref B") { model.startPick(2) }
-                FieldButton(title: "Layers") { model.layers() }
-                FieldButton(title: model.unitText) { model.cycleUnits() }
+        VStack(alignment: .leading, spacing: Theme.gap) {
+            Text(model.pointsText).font(.taRegular(Theme.small)).foregroundColor(.taMuted).lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, Theme.gap).id(model.revision)
+            HStack(spacing: Theme.gap) {
+                FieldButton(title: "Point A") { model.startPick(1) }
+                FieldButton(title: "Point B") { model.startPick(2) }
             }
-            HStack(spacing: 0) {
-                FieldButton(title: "Open AR view", primary: true) { model.startAr() }
+            FieldButton(title: "Open AR view", primary: true) { model.startAr() }
+            HStack(spacing: Theme.gap) {
                 FieldButton(title: "PDF report") { model.pdf() }
                 FieldButton(title: "Clear points") { model.clearMarks() }
             }
         }
+        .padding(.bottom, Theme.gap)
     }
 
     @ViewBuilder private var toastView: some View {
         if let t = model.toast {
-            ToastView(text: t).padding(.bottom, model.overlayOpen ? 170 : 40).transition(.opacity)
-        }
-    }
-
-    @ViewBuilder private var busyView: some View {
-        if let b = model.busy {
-            Text(b).font(.taRegular(13)).foregroundColor(.white)
-                .padding(12).background(RoundedRectangle(cornerRadius: 9).fill(Color.black.opacity(0.75)))
+            ToastView(text: t).padding(.bottom, Theme.pad).transition(.opacity)
         }
     }
 }
 
-/// Android Toast look: dark rounded box, white text.
+/// Short message over the page: ink box, white text, left-aligned.
 struct ToastView: View {
     let text: String
     var body: some View {
-        Text(text).font(.taRegular(14)).foregroundColor(.white).multilineTextAlignment(.center)
-            .padding(.horizontal, 16).padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 20).fill(Color(white: 0.2).opacity(0.92)))
-            .padding(.horizontal, 24)
+        Text(text).font(.taRegular(Theme.body)).foregroundColor(.white).multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Theme.pad)
+            .background(RoundedRectangle(cornerRadius: Theme.cardRadius).fill(Color.taInk))
+            .padding(.horizontal, Theme.pad)
             .allowsHitTesting(false)
     }
 }
 
-/// "X file — layers that are tendons" multi-choice list.
+/// "X tendon layers" multi-choice list.
 struct LayerPickerView: View {
     let dir: Character
     let raw: RawDxf
@@ -229,31 +268,38 @@ struct LayerPickerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(String(dir)) file — layers that are tendons").font(.taHeading(18)).foregroundColor(.taInk).padding(.bottom, 8)
+            Text("\(String(dir)) tendon layers").font(.taBold(Theme.title)).foregroundColor(.taInk)
+                .padding(.bottom, Theme.pad)
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(raw.layers, id: \.self) { l in
+                        if l != raw.layers.first { RowLine() }
                         Button {
                             if selected.contains(l) { selected.remove(l) } else { selected.insert(l) }
                         } label: {
                             HStack {
-                                Text("\(l)  (\(raw.count(l)))").font(.taRegular(14)).foregroundColor(.taInk)
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text(l).font(.taRegular(Theme.body)).foregroundColor(.taInk)
+                                    Text("\(raw.count(l)) lines").font(.taRegular(Theme.small)).foregroundColor(.taMuted)
+                                }
+                                .multilineTextAlignment(.leading)
                                 Spacer()
                                 Image(systemName: selected.contains(l) ? "checkmark.square.fill" : "square")
                                     .foregroundColor(selected.contains(l) ? .taTeal : .taMuted)
                             }
-                            .padding(.vertical, 10)
                         }
-                        Divider()
+                        .buttonStyle(RowButtonStyle())
                     }
                 }
+                .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
             }
-            HStack(spacing: 0) {
+            HStack(spacing: Theme.gap) {
                 FieldButton(title: "Cancel") { dismiss() }
-                FieldButton(title: "OK", primary: true) { onOK(selected); dismiss() }
+                FieldButton(title: "Use layers", primary: true) { onOK(selected); dismiss() }
             }
+            .padding(.top, Theme.pad)
         }
-        .padding(16)
+        .padding(Theme.pad)
         .background(Color.taPaper.ignoresSafeArea())
     }
 }

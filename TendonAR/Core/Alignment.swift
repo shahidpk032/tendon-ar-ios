@@ -35,8 +35,8 @@ struct Alignment {
     var warn: Bool { abs(diffMm) > 75.0 || abs(pct) > 1.5 }
 
     var note: String {
-        "A-B measured \(measuredMm.f0) mm vs drawing \(drawingMm.f0) mm " +
-            "(\(diffMm >= 0 ? "+" : "")\(diffMm.f0) mm, \(pct.f2) %) · level diff \(levelDiffMm.f0) mm"
+        "A to B measured \(measuredMm.f0) mm, drawing \(drawingMm.f0) mm " +
+            "(\(diffMm >= 0 ? "+" : "")\(diffMm.f0) mm, \(pct.f2) %), level difference \(levelDiffMm.f0) mm"
     }
 
     /// Local plan-frame coordinates (metres) of a drawing point.

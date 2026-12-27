@@ -69,14 +69,14 @@ struct BannerSlot: View {
     var body: some View {
         let size = currentOrientationAnchoredAdaptiveBanner(width: max(1, width))
         ZStack {
-            Color.white
+            Color.taPaper
             if ads.ready {
                 BannerContainer(adSize: size).frame(width: size.size.width, height: size.size.height)
             }
         }
         .frame(height: max(50, size.size.height))
         .frame(maxWidth: .infinity)
-        .background(Color.white.ignoresSafeArea(edges: .bottom))
+        .background(Color.taPaper.ignoresSafeArea(edges: .bottom))
     }
 }
 

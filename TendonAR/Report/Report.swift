@@ -5,8 +5,8 @@ import Photos
 /// the Files app under On My iPhone › Tendon AR; PDFs open the share sheet, photos also go to Photos.
 enum Report {
     static let folder = "IronAxisTendonAR"
-    static let credit = "Iron Axis Tendon AR  ·  app by Iron Axis — Shahid PK"
-    static let hold = "HOLD POINT: screening aid only — confirm tendon position by GPR / cover meter scan before coring or drilling."
+    static let credit = "Iron Axis Tendon AR, app by Iron Axis, Shahid PK"
+    static let hold = "Hold point: screening aid only. Confirm tendon position by GPR / cover meter scan before coring or drilling."
     static let pdfSavedMessage = "PDF saved to Files › Tendon AR › \(folder)"
 
     private static func safe(_ s: String) -> String {
@@ -59,8 +59,8 @@ enum Report {
                 ctx.beginPage()
                 open = true
                 c.setFillColor(UIColor.white.cgColor); c.fill(CGRect(x: 0, y: 0, width: pw, height: ph))
-                text("TENDON CLEARANCE CHECK — DRILL / CORE POINTS", m, m + 12, fTitle)
-                text([p.projectName, p.level].filter { !$0.isEmpty }.joined(separator: "  ·  "), m, m + 26, fT)
+                text("Tendon clearance check for drill and core points", m, m + 12, fTitle)
+                text([p.projectName, p.level].filter { !$0.isEmpty }.joined(separator: ", "), m, m + 26, fT)
                 line(m, m + 32, right, m + 32, 0.6, .black)
                 y = m + 46
             }
@@ -77,7 +77,7 @@ enum Report {
             kv("Reference B", p.refB.map { "X \($0.0.f0)  Y \($0.1.f0)   (A-B \(p.abDistance().f0) mm)" } ?? "-")
             kv("Alignment check", p.alignNote.isEmpty ? "-" : p.alignNote)
             let nClear = marks.filter { $0.status == Project.stClear }.count
-            kv("Points", "\(marks.count) checked  ·  \(nClear) clear  ·  \(marks.count - nClear) keep-out / on duct")
+            kv("Points", "\(marks.count) checked, \(nClear) clear, \(marks.count - nClear) keep-out or on duct")
 
             y += 4
             let planTop = y, planH: CGFloat = 330
@@ -101,10 +101,10 @@ enum Report {
                 y += 4; line(m, y, right, y, 0.6, .black); y += 11
             }
             tableHead()
-            if marks.isEmpty { text("No points marked yet.", m, y, fT) }
+            if marks.isEmpty { text("No points marked yet", m, y, fT) }
             for mk in marks {
                 if y > ph - 56 { newPage(); tableHead() }
-                let row = ["\(mk.no)", mk.x.f0, mk.y.f0, mk.clear.isNaN ? "-" : mk.clear.f0, mk.status, mk.nearest, mk.profile, Stamp.dateTime(mk.time)]
+                let row = ["\(mk.no)", mk.x.f0, mk.y.f0, mk.clear.isNaN ? "-" : mk.clear.f0, statusWord(mk.status), mk.nearest, mk.profile, Stamp.dateTime(mk.time)]
                 for i in row.indices { text(row[i], cols[i], y, fT, i == 4 ? PlanPainter.color(for: mk.status) : .black) }
                 y += 3; line(m, y, right, y, 0.3, .gray); y += 10
             }

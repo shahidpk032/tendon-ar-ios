@@ -12,8 +12,8 @@ final class ARController: NSObject, ObservableObject, ARSessionDelegate {
     @Published var hasA = false
     @Published var aligned = false
     @Published var stepWarn = false
-    @Published var readText = "TRACKING…"
-    @Published var readColor = Theme.darkGray
+    @Published var readText = "Finding the slab"
+    @Published var readColor = Theme.muted
     @Published var subText = ""
     @Published var reticleColor = UIColor.gray
     @Published var toast: String?
@@ -38,8 +38,8 @@ final class ARController: NSObject, ObservableObject, ARSessionDelegate {
 
     var stepText: String {
         if aligned { return p.alignNote }
-        if !hasA { return "STEP 1 — Stand over reference point A (green on the plan). Put the cross exactly on A on the slab and press SET A." }
-        return "STEP 2 — Walk to reference point B. Put the cross exactly on B and press SET B."
+        if !hasA { return "Hold the cross exactly on point A on the slab, then tap Set A" }
+        return "Walk to point B, hold the cross exactly on it, then tap Set B"
     }
 
     override init() {
@@ -66,7 +66,7 @@ final class ARController: NSObject, ObservableObject, ARSessionDelegate {
                 }
             }
         default:
-            failure = "Camera permission is needed for AR. Allow it in Settings › Tendon AR › Camera."
+            failure = "Camera permission is needed for AR. Allow it in Settings, Tendon AR, Camera."
         }
     }
 
@@ -102,7 +102,7 @@ final class ARController: NSObject, ObservableObject, ARSessionDelegate {
         sceneView.session.add(anchor: a)
         anchorA = a.identifier
         hasA = true
-        showToast("A set — now go to B")
+        showToast("A set. Now go to B")
     }
 
     func setB() {
@@ -120,7 +120,7 @@ final class ARController: NSObject, ObservableObject, ARSessionDelegate {
     func mark() {
         guard aligned, let r = lastReading else { showToast("Aim the cross at the slab after alignment"); return }
         let m = p.addMark(r)
-        showToast("Point \(m.no) saved — \(m.status)")
+        showToast("Point \(m.no) saved, \(statusWord(m.status).lowercased())")
     }
 
     func realign() {
@@ -171,7 +171,7 @@ final class ARController: NSObject, ObservableObject, ARSessionDelegate {
             p.alignNote = al.note
             stepWarn = al.warn
             if al.warn {
-                alignWarning = "\(al.note)\n\nThe distance A-B on site does not match the drawing. Check that A and B were placed on the right points, then RE-ALIGN."
+                alignWarning = "\(al.note)\n\nThe distance A-B on site does not match the drawing. Check that A and B were placed on the right points, then tap Re-align."
             }
         }
     }
@@ -183,11 +183,11 @@ final class ARController: NSObject, ObservableObject, ARSessionDelegate {
         var trackMsg = ""
         switch frame.camera.trackingState {
         case .normal: tracking = true
-        case .notAvailable: trackMsg = "AR session problem — go back and start again"
+        case .notAvailable: trackMsg = "AR stopped. Go back and start again"
         case .limited(let r):
             switch r {
-            case .excessiveMotion: trackMsg = "Moving too fast — move slowly"
-            case .insufficientFeatures: trackMsg = "Plain surface — aim where there are joints, marks or objects"
+            case .excessiveMotion: trackMsg = "Moving too fast, slow down"
+            case .insufficientFeatures: trackMsg = "Surface too plain. Aim at joints, marks or objects"
             default: trackMsg = "Hold steady and move the phone slowly"
             }
         }
@@ -228,31 +228,31 @@ final class ARController: NSObject, ObservableObject, ARSessionDelegate {
 
     private func render(tracking: Bool, trackMsg: String, hit: Bool, reading: Reading?) {
         if !tracking {
-            readText = "TRACKING…"; readColor = Theme.darkGray; subText = trackMsg; reticleColor = .gray
+            readText = "Finding the slab"; readColor = Theme.muted; subText = trackMsg; reticleColor = .gray
             return
         }
         if !aligned {
-            readText = hit ? "SLAB FOUND — AIM AT \(hasA ? "B" : "A")" : "SCAN THE SLAB"
-            readColor = .black
-            subText = hit ? "The cross is on the detected slab surface" : "Move the phone slowly over the slab until the cross turns white"
+            readText = hit ? "Aim at point \(hasA ? "B" : "A")" : "Scan the slab"
+            readColor = Theme.ink
+            subText = hit ? "The cross is on the slab" : "Move the phone slowly over the slab until the cross turns white"
             reticleColor = hit ? .white : .gray
             return
         }
         guard let r = reading, let n = r.near else {
-            readText = "AIM AT THE SLAB"; readColor = Theme.darkGray; subText = ""; reticleColor = .gray
+            readText = "Aim at the slab"; readColor = Theme.muted; subText = ""; reticleColor = .gray
             return
         }
         let col = PlanPainter.color(for: r.status)
-        readText = r.status == Project.stOn ? "ON DUCT — DO NOT DRILL" : "\(r.status)   \(r.clear.f0) mm"
+        readText = r.status == Project.stOn ? "On duct, do not drill" : "\(statusWord(r.status)), \(r.clear.f0) mm"
         readColor = col
         reticleColor = col
-        var sb = "Nearest \(n.tendon.label)  ·  centreline \(n.centreDist.f0) mm  ·  duct \(p.ductW.f0)  ·  keep-out \(p.clearance.f0)\n"
+        var sb = "Tendon \(n.tendon.label), centreline \(n.centreDist.f0) mm away\nDuct \(p.ductW.f0) mm, keep-out \(p.clearance.f0) mm\n"
         if let pr = r.prof {
-            sb += "Profile CGS ≈ \(pr.value.f0) mm above soffit"
-            if p.slabT > 0 { sb += " (≈ \((p.slabT - pr.value).f0) mm below top)" }
-            sb += "  ·  control point \((r.profDist / 1000.0).f2) m away\n"
+            sb += "Profile CGS about \(pr.value.f0) mm above soffit"
+            if p.slabT > 0 { sb += ", \((p.slabT - pr.value).f0) mm below top" }
+            sb += "\nRead at a control point \((r.profDist / 1000.0).f2) m away\n"
         }
-        sb += "Drawing  X \(r.x.f0)   Y \(r.y.f0)"
+        sb += "Drawing X \(r.x.f0), Y \(r.y.f0)"
         subText = sb
         lastReadText = readText + "\n" + sb
         if r.status != lastState {
@@ -336,7 +336,7 @@ final class ARController: NSObject, ObservableObject, ARSessionDelegate {
             let k = size.width / 1080          // Android: 28 px text per 1080 px width
             let font = Theme.regular(28 * k)
             let p = Project.shared
-            var lines = ["IRON AXIS TENDON AR   \(p.projectName)   \(p.level)"]
+            var lines = [["Iron Axis Tendon AR", p.projectName, p.level].filter { !$0.isEmpty }.joined(separator: ", ")]
             lines += text.split(separator: "\n").map(String.init).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
             lines.append(p.alignNote)
             lines.append(Stamp.dateTime(Date()))

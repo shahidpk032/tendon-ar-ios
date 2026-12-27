@@ -157,17 +157,15 @@ final class PlanUIView: UIView, UIGestureRecognizerDelegate {
     override func draw(_ rect: CGRect) {
         guard let c = UIGraphicsGetCurrentContext() else { return }
         c.setFillColor(UIColor.white.cgColor); c.fill(bounds)
-        c.setStrokeColor(UIColor.lightGray.cgColor); c.setLineWidth(1)
-        c.stroke(bounds.insetBy(dx: 0.5, dy: 0.5))
         guard let f = xf else {
-            PlanPainter.text("Load the RAM Concept X / Y tendon DXF exports", 12, 28, Theme.regular(14), .gray)
+            PlanPainter.text("Your plan appears here", 16, 32, Theme.regular(Theme.body), Theme.muted)
             return
         }
         c.saveGState(); c.clip(to: bounds)
         PlanPainter.draw(c, f, 1)
         c.restoreGState()
         if pickMode != 0 {
-            PlanPainter.text("TAP POINT \(pickMode == 1 ? "A" : "B")  (snaps to nearest vertex)", 12, 24, Theme.bold(14), PlanPainter.green)
+            PlanPainter.text("Tap point \(pickMode == 1 ? "A" : "B")", 16, 32, Theme.bold(Theme.body), PlanPainter.green)
         }
     }
 }

@@ -1,6 +1,6 @@
-# Tendon AR for iPhone / iPad: build steps (version 1.6.1, build 1)
+# Tendon AR for iPhone / iPad: build steps (version 1.7.0, build 1)
 
-Native SwiftUI + ARKit/SceneKit port of the Android app `com.ironaxis.tendonar` 1.6.1 (versionCode 8).
+Native SwiftUI + ARKit/SceneKit port of the Android app `com.ironaxis.tendonar` 1.7.0 (versionCode 9).
 Bundle ID `com.ironaxis.tendonar`, Team J35LR8WZ6W. iPhone portrait; iPad all orientations (side-by-side in landscape).
 
 > Nothing is uploaded or submitted to Apple without Mohamed's go-ahead. The App Store Connect app record does not exist yet.
@@ -30,7 +30,7 @@ Encrypted secrets: `ASC_KEY_P8_B64`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `APPLE_TEAM_
 ## AdMob (iOS)
 - `Config/Base.xcconfig` holds the only two IDs: `ADMOB_APP_ID` and `ADMOB_BANNER_UNIT_ID`. They are the real iOS IDs: app `ca-app-pub-7031239607366443~8312796675`, banner `ca-app-pub-7031239607366443/5561016967`.
 - Before release: confirm the halal blocking (gambling, alcohol, dating, sexual/suggestive, interest-based lending, other sensitive categories).
-- Banner only on the Plan overlay tab, in a fixed-height slot; none on Drawings (home) and none on the AR camera. UMP consent first.
+- Banner only on the Plan screen, in a fixed-height slot; none on Drawings and none on the AR camera. UMP consent first.
 - No ATT prompt (ads are non-personalised for IDFA); add `NSUserTrackingUsageDescription` + ATT only if that changes.
 - App Privacy answers must include the AdMob SDK data (device ID / advertising data / diagnostics, per Google's guidance).
 

@@ -77,49 +77,92 @@ final class AppModel: ObservableObject {
         if fit { fitToken += 1 }
     }
 
-    // MARK: status text (updateInfo)
+    // MARK: words on screen
 
-    var statusText: String {
-        var sb = ""
-        if let r = p.rawX { sb += "X: \(r.name)  ·  \(p.count("X")) tendons  ·  \(p.unitName(p.factorOf(r)))\n" }
-        if let r = p.rawY { sb += "Y: \(r.name)  ·  \(p.count("Y")) tendons  ·  \(p.unitName(p.factorOf(r)))\n" }
-        if let r = p.rawGa { sb += "GA: \(r.name)  ·  \(r.polys.count) lines  ·  \(p.unitName(p.factorOf(r)))\n" }
-        if sb.isEmpty { sb = "No drawing loaded.\n" }
-        else if !p.profiles.isEmpty { sb += "Profile values read: \(p.profiles.count)\n" }
-        return sb + abText
+    var jobText: String {
+        let s = [projectName, level].map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: ", ")
+        return s.isEmpty ? "Iron Axis" : s
     }
 
-    var abText: String {
-        var sb = "A: " + (p.refA.map { "\($0.0.f0), \($0.1.f0)" } ?? "not set") + "   "
-        sb += "B: " + (p.refB.map { "\($0.0.f0), \($0.1.f0)" } ?? "not set")
-        if p.refA != nil && p.refB != nil { sb += "   A-B \(p.abDistance().f0) mm" }
-        return sb + "\nChecked points: \(p.markCount)"
-    }
-
-    func fileLabel(_ role: DxfRole) -> String {
+    private func raw(_ role: DxfRole) -> RawDxf? {
         switch role {
-        case .x: return p.rawX?.name ?? "Select X tendon DXF"
-        case .y: return p.rawY?.name ?? "Select Y tendon DXF"
-        case .ga: return p.rawGa?.name ?? "Select GA reference DXF"
+        case .x: return p.rawX
+        case .y: return p.rawY
+        case .ga: return p.rawGa
         }
     }
 
-    var unitText: String { "Units: " + ["auto", "mm", "m"][p.unitMode] }
+    func fileName(_ role: DxfRole) -> String? { raw(role)?.name }
+
+    private func lines(_ role: DxfRole, _ r: RawDxf) -> String {
+        let n: String
+        switch role {
+        case .x: n = "\(p.count("X")) tendon lines"
+        case .y: n = "\(p.count("Y")) tendon lines"
+        case .ga: n = "\(r.polys.count) lines"
+        }
+        return "\(n), \(p.unitName(p.factorOf(r)))"
+    }
+
+    func fileDetail(_ role: DxfRole, _ title: String) -> String {
+        guard let r = raw(role) else { return "No file yet" }
+        return "\(title), \(lines(role, r))"
+    }
+
+    var statusText: String {
+        var sb = ""
+        for (role, title) in [(DxfRole.x, "X tendons"), (DxfRole.y, "Y tendons"), (DxfRole.ga, "GA plan")] {
+            if let r = raw(role) { sb += "\(title): \(r.name)\n\(lines(role, r))\n" }
+        }
+        if sb.isEmpty { sb = "No drawings added\n" }
+        else if !p.profiles.isEmpty { sb += "Profile values read: \(p.profiles.count)\n" }
+        return sb + pointsText
+    }
+
+    /// What to do next on the plan, then the picked points and the distance between them.
+    var pointsText: String {
+        if p.tendons.isEmpty { return "Add a tendon DXF on the Drawings tab first" }
+        if p.refA == nil && p.refB == nil { return "Pick A and B: two spots you can find on the slab, at least 2 m apart" }
+        var sb = p.refA.map { "A at \($0.0.f0), \($0.1.f0)" } ?? "Now pick A"
+        sb += "\n" + (p.refB.map { "B at \($0.0.f0), \($0.1.f0)" } ?? "Now pick B")
+        if p.refA != nil && p.refB != nil {
+            let n = p.markCount
+            sb += "\nA to B \(p.abDistance().f0) mm, " + (n == 1 ? "1 point checked" : "\(n) points checked")
+        }
+        return sb
+    }
+
+    var unitText: String { ["Auto", "mm", "m"][p.unitMode] }
+
+    var layerText: String {
+        var parts: [String] = []
+        if p.rawX != nil { parts.append("\(p.layersX.count) in X") }
+        if p.rawY != nil { parts.append("\(p.layersY.count) in Y") }
+        return parts.isEmpty ? "None" : parts.joined(separator: ", ")
+    }
+
+    func when(_ f: URL) -> String {
+        let d = (try? f.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        return d.map { Stamp.recent($0) } ?? ""
+    }
 
     // MARK: actions
 
-    func cycleUnits() {
-        p.unitMode = (p.unitMode + 1) % 3
-        p.refA = nil; p.refB = nil
-        p.rebuild()
-        changed(fit: true)
-        showToast("Units changed — pick A and B again")
+    func chooseUnits() {
+        Dialogs.list("Drawing units", items: ["Auto", "mm", "m"]) { [weak self] i in
+            guard let self = self, i != self.p.unitMode else { return }
+            self.p.unitMode = i
+            self.p.refA = nil; self.p.refB = nil
+            self.p.rebuild()
+            self.changed(fit: true)
+            self.showToast("Units changed. Pick A and B again")
+        }
     }
 
     func startPick(_ n: Int) {
         if p.tendons.isEmpty { showToast("Load a tendon DXF first"); return }
         pickMode = n
-        showToast("Tap point \(n == 1 ? "A" : "B") on the plan. It snaps to the nearest vertex (tendon end, column corner, slab corner). Pick two points far apart that you can find on the slab.")
+        showToast("Tap point \(n == 1 ? "A" : "B") on the plan. It snaps to the nearest corner or tendon end")
     }
 
     func picked(_ which: Int, _ x: Double, _ y: Double) {
@@ -133,7 +176,7 @@ final class AppModel: ObservableObject {
         if p.tendons.isEmpty { showToast("Load the X and/or Y tendon DXF first") }
         else if p.refA == nil || p.refB == nil { showToast("Pick reference points A and B on the plan first") }
         else if p.abDistance() < 2000 {
-            showToast("A and B are only \(p.abDistance().f0) mm apart. Pick points at least 2 m apart (further is more accurate).")
+            showToast("A and B are only \(p.abDistance().f0) mm apart. Pick points at least 2 m apart, further is better")
         } else { showAR = true }
     }
 
@@ -141,7 +184,7 @@ final class AppModel: ObservableObject {
         if p.markCount == 0 { showToast("No points to clear"); return }
         Dialogs.alert("Clear checked points?", "All \(p.markCount) marked points will be removed.", [
             .init(title: "Cancel", style: .cancel),
-            .init(title: "CLEAR", style: .destructive) { [weak self] in self?.p.clearMarks(); self?.changed() }
+            .init(title: "Clear", style: .destructive) { [weak self] in self?.p.clearMarks(); self?.changed() }
         ])
     }
 
@@ -150,7 +193,7 @@ final class AppModel: ObservableObject {
         if let x = p.rawX { files.append(("X", x)) }
         if let y = p.rawY { files.append(("Y", y)) }
         if files.isEmpty { showToast("Load a tendon DXF first"); return }
-        Dialogs.list("Tendon layers — which file?", items: files.map { "\($0.0) : \($0.1.name)" }) { [weak self] i in
+        Dialogs.list("Which file?", items: files.map { "\($0.0) tendons, \($0.1.name)" }) { [weak self] i in
             self?.layerSheet = LayerSheet(dir: files[i].0, raw: files[i].1)
         }
     }
@@ -225,7 +268,7 @@ final class AppModel: ObservableObject {
     }
 
     private func parseAsync(_ name: String, _ data: Data, then: @escaping (RawDxf) -> Void) {
-        busy = "Reading drawing…"
+        busy = "Reading drawing"
         DispatchQueue.global(qos: .userInitiated).async {
             let result = Result { try DxfImport.parse(name: name, data: data) }
             DispatchQueue.main.async { [weak self] in
@@ -257,8 +300,8 @@ final class AppModel: ObservableObject {
 
     func showAllRecents() {
         let files = store.list()
-        if files.isEmpty { showToast("No saved drawings yet. Share a DXF from WhatsApp or use LOAD."); return }
-        Dialogs.list("Recent drawings", items: files.map { $0.lastPathComponent }, extra: [.init(title: "Close", style: .cancel)]) { [weak self] i in
+        if files.isEmpty { showToast("No saved drawings yet. Share a DXF from WhatsApp or add one above."); return }
+        Dialogs.list("Recent drawings", items: files.map { "\($0.lastPathComponent), \(when($0))" }, extra: [.init(title: "Close", style: .cancel)]) { [weak self] i in
             self?.openRecent(files[i])
         }
     }
@@ -286,7 +329,7 @@ final class AppModel: ObservableObject {
     }
 
     func importURLs(_ urls: [URL]) {
-        busy = "Receiving drawing…"
+        busy = "Receiving drawing"
         let store = self.store
         DispatchQueue.global(qos: .userInitiated).async {
             var ok: [Prepared] = []
@@ -355,14 +398,14 @@ final class AppModel: ObservableObject {
         func present(_ delay: Double) {
             let ready = roles.allSatisfy { $0 != nil }
             Dialogs.alert("Open drawings", body(), [
-                .init(title: ready ? "LOAD" : "CHOOSE ROLES") { [weak self] in
+                .init(title: ready ? "Load" : "Choose roles") { [weak self] in
                     if ready {
                         for (i, it) in items.enumerated() { self?.applyRaw(roles[i]!, it.raw) }
                     } else if let idx = roles.firstIndex(where: { $0 == nil }) {
                         self?.pickRole(items[idx].displayName, roles[idx]) { r in roles[idx] = r; present(0.35) }
                     }
                 },
-                .init(title: "CHANGE") { [weak self] in
+                .init(title: "Change") { [weak self] in
                     Dialogs.list("Change which file?", items: items.map { $0.displayName },
                                  extra: [.init(title: "Back", style: .cancel) { present(0.35) }], delay: 0.35) { i in
                         self?.pickRole(items[i].displayName, roles[i]) { r in roles[i] = r; present(0.35) }

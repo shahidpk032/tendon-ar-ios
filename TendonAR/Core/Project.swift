@@ -160,7 +160,10 @@ final class Project {
 
     func count(_ dir: Character) -> Int { tendons.reduce(0) { $0 + ($1.dir == dir ? 1 : 0) } }
 
-    /// minX, minY, maxX, maxY over tendons and reference geometry, or nil when empty.
+    /// RAM Concept draws a tiny marker at 0,0 in every export. Fitting to it squeezes the plan into a corner.
+    private func isOriginMarker(_ p: [Double]) -> Bool { p.allSatisfy { $0 > -20 && $0 < 20 } }
+
+    /// minX, minY, maxX, maxY over tendons and reference geometry, or nil when empty. Used for fitting only.
     func bounds() -> [Double]? {
         var minX = Double.greatestFiniteMagnitude, minY = Double.greatestFiniteMagnitude
         var maxX = -Double.greatestFiniteMagnitude, maxY = -Double.greatestFiniteMagnitude
@@ -172,8 +175,8 @@ final class Project {
                 i += 2
             }
         }
-        for t in tendons { scan(t.pts) }
-        for r in refPolys { scan(r) }
+        for t in tendons where !isOriginMarker(t.pts) { scan(t.pts) }
+        for r in refPolys where !isOriginMarker(r) { scan(r) }
         if minX == Double.greatestFiniteMagnitude { return nil }
         return [minX, minY, maxX, maxY]
     }
